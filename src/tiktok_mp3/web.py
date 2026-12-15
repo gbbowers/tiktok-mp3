@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 
-from .core import Tags, TikTokError, download_mp3, preview
+from .core import InvalidURL, Tags, TikTokError, download_mp3, preview
 
 app = Flask(__name__, static_folder="static", static_url_path="/static")
 
@@ -22,7 +22,7 @@ def api_info():
     try:
         return jsonify(preview(url))
     except TikTokError as e:
-        return jsonify(error=str(e)), 400
+        return _error(e)
 
 
 @app.post("/api/download")
@@ -43,7 +43,7 @@ def api_download():
     try:
         filename, data = download_mp3(body.get("url", ""), tags)
     except TikTokError as e:
-        return jsonify(error=str(e)), 400
+        return _error(e)
     ascii_name = filename.encode("ascii", "ignore").decode() or "tiktok.mp3"
     return Response(
         data,
@@ -52,3 +52,10 @@ def api_download():
             "Content-Disposition": f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename)}"
         },
     )
+
+
+def _error(e: TikTokError):
+    body = {"error": str(e)}
+    if isinstance(e, InvalidURL):
+        body["field"] = "url"
+    return jsonify(body), 400

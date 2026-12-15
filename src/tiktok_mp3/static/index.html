@@ -4,128 +4,255 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TikTok → MP3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="/static/baseline/baseline.css">
 <style>
-  :root {
-    color-scheme: light dark;
-    --bg: #f6f6f4; --surface: #fff; --text: #1b1b1b; --muted: #6b6b6b;
-    --border: #dcdcd8; --accent: #1f6f5c; --accent-text: #fff; --error: #b3261e;
+  /* App layout only. Every value comes from a Baseline token (see AGENTS.md). */
+  .app {
+    max-width: var(--layout-640);
+    margin-inline: auto;
+    padding: var(--space-48) var(--space-20);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-24);
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #141414; --surface: #1e1e1e; --text: #ececec; --muted: #9a9a9a;
-            --border: #333; --accent: #4fb89c; --accent-text: #0b1f1a; --error: #f2b8b5; }
+  .app__header { display: flex; flex-direction: column; gap: var(--space-8); }
+  .app__header > * { margin: 0; }
+  .app__intro { color: var(--color-text-subtle); }
+
+  .lookup { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-8); }
+  .lookup .bl-field { flex: 1 1 var(--layout-320); }
+  /* Line the button up with the input, not the label above it */
+  .lookup__action { margin-top: calc(var(--line-height-14) + var(--space-8)); }
+
+  .video { display: flex; align-items: center; gap: var(--space-16); }
+  .video__thumb {
+    width: var(--control-64);
+    aspect-ratio: 3 / 4;
+    flex: none;
+    object-fit: cover;
+    border-radius: var(--shape-radius-control);
+    background: var(--color-surface-sunken);
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
-  main { max-width: 640px; margin: 48px auto; padding: 0 20px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  p.sub { color: var(--muted); margin: 0 0 24px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-  form.url { display: flex; gap: 8px; }
-  input, textarea { width: 100%; font: inherit; color: inherit; background: var(--bg);
-    border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
-  textarea { min-height: 96px; resize: vertical; }
-  input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 9px 16px;
-    background: var(--accent); color: var(--accent-text); cursor: pointer; white-space: nowrap; }
-  button:disabled { opacity: .55; cursor: progress; }
-  #details { display: none; margin-top: 16px; }
-  .head { display: flex; gap: 16px; margin-bottom: 16px; align-items: center; }
-  .head img { width: 72px; height: 96px; object-fit: cover; border-radius: 8px; background: var(--border); }
-  .head .meta { color: var(--muted); font-size: 13px; }
-  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .actions { margin-top: 18px; display: flex; justify-content: flex-end; }
-  #status { min-height: 1.5em; margin-top: 12px; color: var(--muted); }
-  #status.error { color: var(--error); }
+  .video__meta { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); min-width: 0; }
+  .video__meta > * { margin: 0; }
+  .video__handle { color: var(--color-text-strong); }
+
+  .tag-fields { display: flex; flex-direction: column; gap: var(--space-16); }
+  .tag-fields__row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-256)), 1fr));
+    gap: var(--space-16);
+  }
+
+  #messages:empty,
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<main>
-  <h1>TikTok → MP3</h1>
-  <p class="sub">Paste a TikTok link, check the tags, and download a tagged MP3.</p>
+<main class="app">
+  <header class="app__header">
+    <h1 class="bl-text-page-heading">TikTok → MP3</h1>
+    <p class="bl-text-body-l app__intro">Paste a TikTok link, check the tags, then download the audio as a tagged MP3.</p>
+  </header>
 
-  <div class="card">
-    <form class="url" id="urlForm">
-      <input id="url" type="url" placeholder="https://www.tiktok.com/@creator/video/…" aria-label="TikTok URL" required autofocus>
-      <button id="fetchBtn" type="submit">Fetch</button>
-    </form>
-
-    <form id="details">
-      <div class="head">
-        <img id="thumb" alt="">
-        <div><strong id="handle"></strong><div class="meta" id="info"></div></div>
+  <section class="bl-card" aria-labelledby="lookup-title">
+    <h2 class="bl-visually-hidden" id="lookup-title">Find a video</h2>
+    <form class="lookup" id="lookupForm" novalidate>
+      <div class="bl-field">
+        <label class="bl-field__label" for="url">TikTok link</label>
+        <input class="bl-input" id="url" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+               placeholder="https://www.tiktok.com/@creator/video/…" aria-describedby="url-help" autofocus>
+        <p class="bl-field__help" id="url-help">In the TikTok app, tap Share, then Copy link.</p>
       </div>
-      <label for="artist">Artist (creator)</label>
-      <input id="artist" name="artist">
-      <label for="title">Title</label>
-      <input id="title" name="title">
-      <label for="comment">Comment (caption)</label>
-      <textarea id="comment" name="comment"></textarea>
-      <div class="row">
-        <div><label for="album">Album</label><input id="album" name="album"></div>
-        <div><label for="date">Date</label><input id="date" name="date" placeholder="YYYY-MM-DD"></div>
-      </div>
-      <label for="sound">TikTok sound</label>
-      <input id="sound" name="sound">
-      <input type="hidden" id="source_url" name="source_url">
-      <div class="actions"><button id="dlBtn" type="submit">Download MP3</button></div>
+      <button class="bl-button lookup__action" id="lookupBtn" type="submit">
+        <svg aria-hidden="true" focusable="false"><use href="/static/baseline/sprite.svg#i-magnifying-glass"/></svg>Look up
+      </button>
     </form>
+  </section>
 
-    <div id="status" role="status" aria-live="polite"></div>
-  </div>
+  <div id="messages"></div>
+
+  <section class="bl-card" id="details" aria-labelledby="details-title" hidden>
+    <div class="bl-card__header">
+      <p class="bl-card__eyebrow">Step 2</p>
+      <h2 class="bl-card__title" id="details-title">Check the tags</h2>
+    </div>
+
+    <div class="video">
+      <img class="video__thumb" id="thumb" alt="">
+      <div class="video__meta">
+        <p class="bl-text-label-l video__handle" id="handle"></p>
+        <span class="bl-tag" id="duration" hidden></span>
+      </div>
+    </div>
+
+    <form class="tag-fields" id="tagsForm">
+      <div class="bl-field">
+        <label class="bl-field__label" for="artist">Artist</label>
+        <input class="bl-input" id="artist" aria-describedby="artist-help">
+        <p class="bl-field__help" id="artist-help">The creator's display name.</p>
+      </div>
+      <div class="bl-field">
+        <label class="bl-field__label" for="title">Title</label>
+        <input class="bl-input" id="title">
+      </div>
+      <div class="bl-field">
+        <label class="bl-field__label" for="comment">Comment</label>
+        <textarea class="bl-input" id="comment" aria-describedby="comment-help"></textarea>
+        <p class="bl-field__help" id="comment-help">The full caption.</p>
+      </div>
+      <div class="tag-fields__row">
+        <div class="bl-field">
+          <label class="bl-field__label" for="album">Album</label>
+          <input class="bl-input" id="album">
+        </div>
+        <div class="bl-field">
+          <label class="bl-field__label" for="date">Date</label>
+          <input class="bl-input" id="date" placeholder="YYYY-MM-DD" inputmode="numeric">
+        </div>
+      </div>
+      <div class="bl-field">
+        <label class="bl-field__label" for="sound">TikTok sound</label>
+        <input class="bl-input" id="sound">
+      </div>
+      <input type="hidden" id="source_url">
+      <div class="bl-card__actions">
+        <button class="bl-button" id="downloadBtn" type="submit">Download MP3</button>
+      </div>
+    </form>
+  </section>
 </main>
+
 <script>
 const $ = (id) => document.getElementById(id);
-const fields = ["artist", "title", "comment", "album", "date", "sound", "source_url"];
+const SPRITE = "/static/baseline/sprite.svg";
+const FIELDS = ["artist", "title", "comment", "album", "date", "sound", "source_url"];
 let currentUrl = "";
+let busy = false;
 
-function status(msg, isError = false) {
-  $("status").textContent = msg;
-  $("status").className = isError ? "error" : "";
+function icon(name) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", `${SPRITE}#i-${name}`);
+  svg.append(use);
+  return svg;
 }
 
-async function errorFrom(res) {
-  try { return (await res.json()).error || res.statusText; } catch { return res.statusText; }
+// One callout at a time (GAIWA). type: inform | affirm | alert
+function message(type, title, text) {
+  const box = $("messages");
+  box.replaceChildren();
+  if (!type) return;
+  const el = document.createElement("div");
+  el.className = `bl-callout bl-callout--${type}`;
+  el.setAttribute("role", type === "alert" ? "alert" : "status");
+  const body = document.createElement("div");
+  body.className = "bl-callout__body";
+  const t = Object.assign(document.createElement("p"), { className: "bl-callout__title", textContent: title });
+  body.append(t);
+  if (text) body.append(Object.assign(document.createElement("p"), { className: "bl-callout__text", textContent: text }));
+  el.append(icon(type), body);
+  box.append(el);
 }
 
-$("urlForm").addEventListener("submit", async (e) => {
+function urlError(text) {
+  const input = $("url"), help = $("url-help");
+  if (text) {
+    input.setAttribute("aria-invalid", "true");
+    help.className = "bl-field__help bl-field__help--error";
+    help.replaceChildren(icon("alert"), document.createTextNode(text));
+  } else {
+    input.removeAttribute("aria-invalid");
+    help.className = "bl-field__help";
+    help.textContent = "In the TikTok app, tap Share, then Copy link.";
+  }
+}
+
+function setBusy(button, on) {
+  busy = on;
+  button.setAttribute("aria-disabled", String(on));
+  document.querySelectorAll(".bl-button").forEach((b) => b.toggleAttribute("aria-busy", on && b === button));
+}
+
+async function post(path, payload) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    let data = {};
+    try { data = await res.json(); } catch {}
+    const err = new Error(data.error || `The server answered ${res.status}.`);
+    err.field = data.field;
+    throw err;
+  }
+  return res;
+}
+
+$("lookupForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (busy) return;
   currentUrl = $("url").value.trim();
-  $("fetchBtn").disabled = true;
-  $("details").style.display = "none";
-  status("Looking up the video…");
+  urlError(null);
+  if (!currentUrl) {
+    urlError("Paste a TikTok video link first.");
+    $("url").focus();
+    return;
+  }
+  setBusy($("lookupBtn"), true);
+  $("details").hidden = true;
+  message("inform", "Looking up the video…");
   try {
-    const res = await fetch("/api/info", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: currentUrl }),
-    });
-    if (!res.ok) throw new Error(await errorFrom(res));
-    const data = await res.json();
-    for (const f of fields) $(f).value = data.tags[f] || "";
+    const data = await (await post("/api/info", { url: currentUrl })).json();
+    for (const f of FIELDS) $(f).value = data.tags[f] || "";
     $("thumb").src = data.thumbnail || "";
     $("handle").textContent = data.handle ? "@" + data.handle : data.tags.artist;
     const secs = Math.round(data.duration || 0);
-    $("info").textContent = secs ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : "";
-    $("details").style.display = "block";
-    status("");
+    $("duration").hidden = !secs;
+    $("duration").textContent = secs ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : "";
+    // One Primary per view: once the tags are showing, Download is the main action.
+    $("lookupBtn").classList.add("bl-button--secondary");
+    $("details").hidden = false;
+    message(null);
+    $("artist").focus();
   } catch (err) {
-    status(err.message, true);
+    if (err.field === "url") {
+      message(null);
+      urlError(err.message);
+      $("url").focus();
+    } else {
+      message("alert", "Couldn't get that video", err.message);
+    }
   } finally {
-    $("fetchBtn").disabled = false;
+    setBusy($("lookupBtn"), false);
   }
 });
 
-$("details").addEventListener("submit", async (e) => {
+$("url").addEventListener("input", () => {
+  // A new link starts over: Look up becomes the main action again.
+  if (!$("details").hidden && $("url").value.trim() !== currentUrl) {
+    $("details").hidden = true;
+    $("lookupBtn").classList.remove("bl-button--secondary");
+    message(null);
+  }
+  if ($("url").getAttribute("aria-invalid")) urlError(null);
+});
+
+$("tagsForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  $("dlBtn").disabled = true;
-  status("Downloading and converting…");
+  if (busy) return;
+  setBusy($("downloadBtn"), true);
+  message("inform", "Downloading and converting…", "This usually takes a few seconds.");
   try {
-    const tags = Object.fromEntries(fields.map((f) => [f, $(f).value]));
-    const res = await fetch("/api/download", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: currentUrl, tags }),
-    });
-    if (!res.ok) throw new Error(await errorFrom(res));
+    const tags = Object.fromEntries(FIELDS.map((f) => [f, $(f).value]));
+    const res = await post("/api/download", { url: currentUrl, tags });
     const cd = res.headers.get("Content-Disposition") || "";
     const m = cd.match(/filename\*=UTF-8''([^;]+)/);
     const name = m ? decodeURIComponent(m[1]) : "tiktok.mp3";
@@ -133,11 +260,11 @@ $("details").addEventListener("submit", async (e) => {
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    status(`Saved “${name}”.`);
+    message("affirm", "Downloaded", name);
   } catch (err) {
-    status(err.message, true);
+    message("alert", "The download didn't finish", err.message);
   } finally {
-    $("dlBtn").disabled = false;
+    setBusy($("downloadBtn"), false);
   }
 });
 </script>

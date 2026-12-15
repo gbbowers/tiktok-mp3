@@ -65,7 +65,9 @@ Every field can be edited in the UI before downloading.
 
 - `src/tiktok_mp3/core.py`: yt-dlp download, ffmpeg MP3 extraction, mutagen tagging
 - `src/tiktok_mp3/web.py`: Flask API (`/api/info`, `/api/download`)
-- `src/tiktok_mp3/static/index.html`: the UI
+- `src/tiktok_mp3/static/index.html`: the UI, built with the [Baseline](https://github.com/gbbowers/baseline) design system
+- `src/tiktok_mp3/static/baseline/`: Baseline's CSS and icon sprite, copied in by
+  `scripts/sync-baseline.sh [path-to-baseline]` (default `../baseline`). Re-run it after Baseline changes.
 - `Dockerfile`, `compose.yaml`: container setup
 
 ## Notes

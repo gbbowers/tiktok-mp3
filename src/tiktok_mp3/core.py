@@ -18,6 +18,10 @@ class TikTokError(Exception):
     """A problem the user should see (bad URL, private video, etc.)."""
 
 
+class InvalidURL(TikTokError):
+    """The link itself is wrong, so the UI shows it on the URL field."""
+
+
 @dataclass
 class Tags:
     artist: str  # the creator
@@ -39,7 +43,9 @@ def validate_url(url: str) -> str:
     if parsed.scheme not in ("http", "https") or not any(
         host == h or host.endswith("." + h) for h in ALLOWED_HOSTS
     ):
-        raise TikTokError("That doesn't look like a TikTok link.")
+        raise InvalidURL(
+            "That isn't a TikTok link. Use one that starts with https://www.tiktok.com/ or https://vm.tiktok.com/."
+        )
     return url
 
 
