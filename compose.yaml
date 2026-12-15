@@ -1,0 +1,13 @@
+services:
+  tiktok-mp3:
+    build: .
+    image: tiktok-mp3:latest
+    container_name: tiktok-mp3
+    ports:
+      # Only reachable from this machine. To reach it from other devices on
+      # your network, change this to "5055:5055".
+      - "127.0.0.1:${TIKTOK_MP3_PORT:-5055}:5055"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp  # yt-dlp/ffmpeg scratch space; nothing is kept between requests

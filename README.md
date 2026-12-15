@@ -11,6 +11,37 @@ uv run tiktok-mp3            # opens http://127.0.0.1:5055
 uv run tiktok-mp3 --port 8080 --no-browser
 ```
 
+## Run with Docker
+
+Needs a Docker engine and the Compose plugin. Docker Desktop and OrbStack include both. With
+Homebrew's `docker` command-line tool, use Colima:
+
+```bash
+brew install colima docker-compose docker-buildx
+colima start                 # or `brew services start colima` to start at login
+```
+
+Homebrew's plugins also need this in `~/.docker/config.json`, or `docker compose` won't be found:
+
+```json
+{ "cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"] }
+```
+
+Then:
+
+```bash
+docker compose up -d --build   # http://127.0.0.1:5055
+docker compose logs -f
+docker compose down
+```
+
+- The image includes ffmpeg and runs gunicorn as a non-root user, on a read-only filesystem.
+- By default the app can only be reached from this machine. To open it to your network, change the
+  port mapping in `compose.yaml` to `"5055:5055"`. To use a different host port, set
+  `TIKTOK_MP3_PORT=8080 docker compose up -d`.
+- To update yt-dlp after TikTok changes something:
+  `uv lock --upgrade-package yt-dlp && docker compose up -d --build`
+
 ## Tags written (ID3 v2.3)
 
 | Frame | Source |
@@ -31,6 +62,7 @@ Every field can be edited in the UI before downloading.
 - `src/tiktok_mp3/core.py`: yt-dlp download, ffmpeg MP3 extraction, mutagen tagging
 - `src/tiktok_mp3/web.py`: Flask API (`/api/info`, `/api/download`)
 - `src/tiktok_mp3/static/index.html`: the UI
+- `Dockerfile`, `compose.yaml`: container setup
 
 ## Notes
 

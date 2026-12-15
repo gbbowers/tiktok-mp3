@@ -1,0 +1,9 @@
+.git
+.venv
+**/__pycache__
+*.pyc
+*.mp3
+.DS_Store
+Dockerfile
+compose.yaml
+.dockerignore
