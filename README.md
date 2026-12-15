@@ -7,7 +7,7 @@ A local web app: paste a TikTok link, review the ID3 tags, and download the audi
 Needs [uv](https://docs.astral.sh/uv/) and `ffmpeg` (`brew install ffmpeg`).
 
 ```bash
-uv run tiktok-mp3            # opens http://127.0.0.1:5055
+uv run tiktok-mp3            # opens http://127.0.0.1:8742
 uv run tiktok-mp3 --port 8080 --no-browser
 ```
 
@@ -30,7 +30,7 @@ Homebrew's plugins also need this in `~/.docker/config.json`, or `docker compose
 Then:
 
 ```bash
-docker compose up -d --build   # http://127.0.0.1:5055
+docker compose up -d --build   # http://127.0.0.1:8742
 docker compose logs -f
 docker compose down
 ```
@@ -40,7 +40,7 @@ docker compose down
   automatically, and git ignores it, so `git pull` won't conflict with your changes.
   - `TIKTOK_MP3_BIND` (default `127.0.0.1`): set it to `0.0.0.0` to reach the app from other
     devices on your network.
-  - `TIKTOK_MP3_PORT` (default `5055`): the port on the host.
+  - `TIKTOK_MP3_PORT` (default `8742`): the port on the host.
 - The app has no login. Keep it on your home network, or put it behind a reverse proxy with
   authentication (or a VPN such as Tailscale) before exposing it more widely.
 - To update yt-dlp after TikTok changes something:
@@ -82,7 +82,7 @@ sudo apt install docker.io docker-compose-v2 git
 sudo usermod -aG docker $USER        # then log out and back in
 git clone https://github.com/gbbowers/tiktok-mp3.git && cd tiktok-mp3
 cp .env.example .env && sed -i 's/^TIKTOK_MP3_BIND=.*/TIKTOK_MP3_BIND=0.0.0.0/' .env
-docker compose up -d --build         # http://<server-ip>:5055
+docker compose up -d --build         # http://<server-ip>:8742
 ```
 
 To update: `git pull && docker compose up -d --build`. The container restarts on its own after a reboot.

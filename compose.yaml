@@ -7,7 +7,7 @@ services:
       # Set these in a .env file next to this one (see .env.example).
       # TIKTOK_MP3_BIND defaults to 127.0.0.1, so only this machine can reach the app.
       # Set it to 0.0.0.0 on a server to reach the app from other devices on your network.
-      - "${TIKTOK_MP3_BIND:-127.0.0.1}:${TIKTOK_MP3_PORT:-5055}:5055"
+      - "${TIKTOK_MP3_BIND:-127.0.0.1}:${TIKTOK_MP3_PORT:-8742}:8742"
     restart: unless-stopped
     read_only: true
     tmpfs:
