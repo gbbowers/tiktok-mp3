@@ -36,9 +36,13 @@ docker compose down
 ```
 
 - The image includes ffmpeg and runs gunicorn as a non-root user, on a read-only filesystem.
-- By default the app can only be reached from this machine. To open it to your network, change the
-  port mapping in `compose.yaml` to `"5055:5055"`. To use a different host port, set
-  `TIKTOK_MP3_PORT=8080 docker compose up -d`.
+- Settings go in a `.env` file next to `compose.yaml` (start from `.env.example`). Compose reads it
+  automatically, and git ignores it, so `git pull` won't conflict with your changes.
+  - `TIKTOK_MP3_BIND` (default `127.0.0.1`): set it to `0.0.0.0` to reach the app from other
+    devices on your network.
+  - `TIKTOK_MP3_PORT` (default `5055`): the port on the host.
+- The app has no login. Keep it on your home network, or put it behind a reverse proxy with
+  authentication (or a VPN such as Tailscale) before exposing it more widely.
 - To update yt-dlp after TikTok changes something:
   `uv lock --upgrade-package yt-dlp && docker compose up -d --build`
 
@@ -70,3 +74,15 @@ Every field can be edited in the UI before downloading.
 - Some posts are geo- or IP-blocked; yt-dlp's error is shown in the UI.
 - The server only binds to 127.0.0.1, and only tiktok.com URLs are accepted.
 - Only download content you have the right to use.
+
+## Install on a Linux server
+
+```bash
+sudo apt install docker.io docker-compose-v2 git
+sudo usermod -aG docker $USER        # then log out and back in
+git clone https://github.com/gbbowers/tiktok-mp3.git && cd tiktok-mp3
+cp .env.example .env && sed -i 's/^TIKTOK_MP3_BIND=.*/TIKTOK_MP3_BIND=0.0.0.0/' .env
+docker compose up -d --build         # http://<server-ip>:5055
+```
+
+To update: `git pull && docker compose up -d --build`. The container restarts on its own after a reboot.

@@ -7,3 +7,5 @@
 Dockerfile
 compose.yaml
 .dockerignore
+.env
+.env.example
